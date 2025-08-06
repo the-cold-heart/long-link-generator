@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>长链接生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .generator-section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        input[type="url"], input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="url"]:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: block;
+            width: 100%;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .result-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .result-title {
+            font-size: 1.2em;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .long-link {
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .long-link:hover {
+            background-color: #e3f2fd;
+        }
+
+        .copy-btn {
+            background: #28a745;
+            width: auto;
+            margin: 0 auto;
+        }
+
+        .decoder-section {
+            margin-top: 40px;
+        }
+
+        .encoded-input {
+            font-family: 'Courier New', monospace;
+        }
+
+        .decoded-result {
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .success {
+            color: #28a745;
+            font-weight: bold;
+        }
+
+        .error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+
+        .info {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+            margin: 20px 0;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 14px;
+            border-top: 1px solid #eee;
+            margin-top: 30px;
+        }
+
+        .footer a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                margin: 10px;
+                border-radius: 10px;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔗 长链接生成器</h1>
+            <p>将链接和时间编码为二进制c/n格式</p>
+        </div>
+        
+        <div class="content">
+            <div class="generator-section">
+                <h2 class="section-title">🔗 生成长链接</h2>
+                <div class="input-group">
+                    <label for="originalUrl">请输入原始链接：</label>
+                    <input type="url" id="originalUrl" placeholder="https://example.com" required>
+                </div>
+                <button class="btn" onclick="generateLongLink()">生成长链接</button>
+                
+                <div class="result-section" id="resultSection">
+                    <h3 class="result-title">生成的长链接：</h3>
+                    <div class="long-link" id="longLink" onclick="copyToClipboard()"></div>
+                    <button class="btn copy-btn" onclick="copyToClipboard()">📋 复制链接</button>
+                </div>
+            </div>
+            
+            <div class="info">
+                <p><strong>使用说明：</strong></p>
+                <p>1. 输入原始链接并点击生成按钮</p>
+                <p>2. 复制生成的长链接</p>
+                <p>3. 直接访问长链接会自动跳转到原始链接</p>
+                <p>4. 也可以手动解码查看原始信息</p>
+            </div>
+            
+            <div class="decoder-section">
+                <h2 class="section-title">🔓 解码长链接</h2>
+                <div class="input-group">
+                    <label for="encodedUrl">请输入编码后的链接：</label>
+                    <input type="text" id="encodedUrl" placeholder="cnccncnccnc..." required>
+                </div>
+                <button class="btn" onclick="decodeLink()">解码链接</button>
+                
+                <div class="decoded-result" id="decodedResult"></div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>本项目已开源到 <a href="https://github.com/the-cold-heart/long-link-generator" target="_blank">Github</a></p>
+        </div>
+    </div>
+
+    <script>
+        // 字符串转二进制（使用c/n编码）
+        function stringToBinary(str) {
+            let binary = '';
+            for (let i = 0; i < str.length; i++) {
+                let charCode = str.charCodeAt(i);
+                let charBinary = charCode.toString(2).padStart(8, '0');
+                binary += charBinary;
+            }
+            // 将0替换为c，1替换为n
+            return binary.replace(/0/g, 'c').replace(/1/g, 'n');
+        }
+
+        // 二进制转字符串（使用c/n解码）
+        function binaryToString(binaryStr) {
+            // 将c替换为0，n替换为1
+            let binary = binaryStr.replace(/c/g, '0').replace(/n/g, '1');
+            let str = '';
+            for (let i = 0; i < binary.length; i += 8) {
+                let byte = binary.substr(i, 8);
+                if (byte.length === 8) {
+                    let charCode = parseInt(byte, 2);
+                    str += String.fromCharCode(charCode);
+                }
+            }
+            return str;
+        }
+
+        // 生成长链接
+        function generateLongLink() {
+            const originalUrl = document.getElementById('originalUrl').value.trim();
+            
+            if (!originalUrl) {
+                alert('请输入原始链接！');
+                return;
+            }
+
+            try {
+                // 验证URL格式
+                new URL(originalUrl);
+            } catch (e) {
+                alert('请输入有效的URL格式！');
+                return;
+            }
+
+            // 获取当前时间戳
+            const timestamp = Date.now().toString();
+            
+            // 组合原始链接和时间戳
+            const combinedData = originalUrl + '|' + timestamp;
+            
+            // 转换为二进制c/n编码
+            const encodedData = stringToBinary(combinedData);
+            
+            // 构造长链接
+            const longLink = window.location.href.split('#')[0] + '#' + encodedData;
+            
+            // 显示结果
+            document.getElementById('longLink').textContent = longLink;
+            document.getElementById('resultSection').style.display = 'block';
+            
+            // 滚动到结果区域
+            document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 复制到剪贴板 - 改进版本
+        function copyToClipboard() {
+            const longLink = document.getElementById('longLink').textContent;
+            
+            // 创建临时textarea元素
+            const textarea = document.createElement('textarea');
+            textarea.value = longLink;
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-9999px';
+            textarea.style.top = '-9999px';
+            document.body.appendChild(textarea);
+            
+            // 选中并复制
+            textarea.select();
+            textarea.setSelectionRange(0, 99999); // 移动端兼容
+            
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showCopySuccess();
+                } else {
+                    throw new Error('复制命令失败');
+                }
+            } catch (err) {
+                // 使用现代API作为备选方案
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(longLink).then(() => {
+                        showCopySuccess();
+                    }).catch(() => {
+                        showCopyFallback();
+                    });
+                } else {
+                    showCopyFallback();
+                }
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        // 显示复制成功
+        function showCopySuccess() {
+            const btn = event.target.closest('.btn') || document.querySelector('.copy-btn');
+            const originalText = btn.textContent;
+            btn.textContent = '✅ 复制成功！';
+            setTimeout(() => {
+                btn.textContent = originalText;
+            }, 2000);
+        }
+
+        // 显示复制失败的备选方案
+        function showCopyFallback() {
+            const longLink = document.getElementById('longLink').textContent;
+            prompt('📋 复制失败，请手动复制以下链接：', longLink);
+        }
+
+        // 解码链接
+        function decodeLink() {
+            const encodedUrl = document.getElementById('encodedUrl').value.trim();
+            
+            if (!encodedUrl) {
+                alert('请输入编码后的链接！');
+                return;
+            }
+
+            try {
+                let encodedData;
+                
+                // 如果是完整URL，提取锚点部分
+                if (encodedUrl.includes('#')) {
+                    encodedData = encodedUrl.split('#')[1];
+                } else {
+                    encodedData = encodedUrl;
+                }
+                
+                // 解码
+                const decodedData = binaryToString(encodedData);
+                
+                if (!decodedData.includes('|')) {
+                    throw new Error('无效的编码数据');
+                }
+                
+                const [originalUrl, timestamp] = decodedData.split('|');
+                const createTime = new Date(parseInt(timestamp));
+                
+                const resultHtml = `
+                    <div class="success">
+                        <p><strong>✅ 解码成功！</strong></p>
+                        <p><strong>原始链接：</strong>${originalUrl}</p>
+                        <p><strong>创建时间：</strong>${createTime.toLocaleString()}</p>
+                        <p><strong>时间戳：</strong>${timestamp}</p>
+                    </div>
+                `;
+                
+                document.getElementById('decodedResult').innerHTML = resultHtml;
+                document.getElementById('decodedResult').style.display = 'block';
+                
+            } catch (error) {
+                const errorHtml = `
+                    <div class="error">
+                        <p><strong>❌ 解码失败！</strong></p>
+                        <p>错误信息：${error.message}</p>
+                        <p>请确保输入的是有效的编码链接</p>
+                    </div>
+                `;
+                document.getElementById('decodedResult').innerHTML = errorHtml;
+                document.getElementById('decodedResult').style.display = 'block';
+            }
+        }
+
+        // 页面加载时检查URL锚点，自动跳转
+        window.addEventListener('load', function() {
+            const hash = window.location.hash.substring(1);
+            if (hash && (hash.includes('c') || hash.includes('n'))) {
+                try {
+                    // 解码数据
+                    const decodedData = binaryToString(hash);
+                    const [originalUrl, timestamp] = decodedData.split('|');
+                    
+                    if (originalUrl && timestamp) {
+                        // 显示跳转提示
+                        const jumpNotice = document.createElement('div');
+                        jumpNotice.style.cssText = `
+                            position: fixed;
+                            top: 0;
+                            left: 0;
+                            width: 100%;
+                            background: #4CAF50;
+                            color: white;
+                            text-align: center;
+                            padding: 15px;
+                            z-index: 9999;
+                            font-weight: bold;
+                        `;
+                        jumpNotice.innerHTML = `🚀 正在跳转到：${originalUrl}`;
+                        document.body.appendChild(jumpNotice);
+                        
+                        // 2秒后跳转
+                        setTimeout(() => {
+                            window.location.href = originalUrl;
+                        }, 2000);
+                    }
+                } catch (error) {
+                    console.error('解码跳转失败:', error);
+                }
+            }
+        });
+
+        // 回车键触发生成
+        document.getElementById('originalUrl').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                generateLongLink();
+            }
+        });
+
+        // 回车键触发解码
+        document.getElementById('encodedUrl').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                decodeLink();
+            }
+        });
+    </script>
+</body>
+</html>
